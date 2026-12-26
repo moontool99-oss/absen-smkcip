@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panel Admin / TU - SMK CIP</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 20px; background: #f1f5f9; color: #1e293b;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    }
+    .card {
+      width: 100%; max-width: 480px; background: #ffffff; border-radius: 14px;
+      padding: 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.08);
+    }
+    h2 { margin-top: 0; margin-bottom: 4px; color: #0f172a; }
+    .subtitle { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-top: 14px; margin-bottom: 6px; }
+    input, select, textarea, button {
+      width: 100%; padding: 12px; border-radius: 8px;
+      border: 1px solid #cbd5e1; font-size: 15px;
+    }
+    button {
+      background: #1d4ed8; color: white; border: none;
+      font-weight: 600; margin-top: 18px; cursor: pointer;
+    }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .alert {
+      padding: 12px; border-radius: 8px; font-size: 14px; margin-top: 14px; font-weight: 500;
+    }
+    .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .note {
+      font-size: 12px; color: #475569; background: #f8fafc;
+      padding: 10px; border-radius: 8px; border: 1px dashed #94a3b8; margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h2>Panel Admin / TU</h2>
+  <div class="subtitle">Buka Blokir Absensi Siswa & Guru — SMK CIP</div>
+
+  <label>Tipe Pengguna</label>
+  <select id="tipe" onchange="ubahPlaceholder()">
+    <option value="Siswa">Siswa (Blokir Alpha / Lupa Scan Pulang)</option>
+    <option value="Guru">Guru (Blokir Telat > 15 Menit)</option>
+  </select>
+
+  <label>ID Pengguna (NISN / Kode Guru)</label>
+  <input type="text" id="id-user" placeholder="Contoh: SISWA001">
+
+  <label>Alasan Buka Blokir / Alasan Terlambat (Wajib)</label>
+  <textarea id="alasan" rows="3" placeholder="Tuliskan alasan telat atau hasil konfirmasi..."></textarea>
+
+  <label>Nama Petugas Admin / TU</label>
+  <input type="text" id="admin-tu" placeholder="Contoh: Budi (TU)">
+
+  <button id="btn-buka" onclick="bukaBlokir()">Buka Blokir Sekarang</button>
+
+  <div id="msg"></div>
+
+  <div class="note">
+    <strong>Info Reset HP Guru:</strong> Jika guru ganti HP atau hapus cache browser sehingga <em>Device ID</em> berubah, silakan salin <em>Device ID</em> baru dari halaman login guru lalu tempel ke kolom <code>Device_ID</code> di tab <code>Data_Guru</code> pada Google Sheets.
+  </div>
+</div>
+
+<script>
+  // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyhaftKbUJlIeM-hiRudbLZrsMunkBN3Lz3xMiqKZyZpEhmQZ1FP2nQRjQbNNNrXFE/exec';
+
+  function ubahPlaceholder() {
+    const tipe = document.getElementById('tipe').value;
+    document.getElementById('id-user').placeholder = tipe === 'Siswa' ? 'Contoh: SISWA001' : 'Contoh: G001';
+  }
+
+  async function bukaBlokir() {
+    const tipe = document.getElementById('tipe').value;
+    const idUser = document.getElementById('id-user').value.trim();
+    const alasan = document.getElementById('alasan').value.trim();
+    const adminTu = document.getElementById('admin-tu').value.trim();
+    const btn = document.getElementById('btn-buka');
+    const msg = document.getElementById('msg');
+
+    if (!idUser || !alasan || !adminTu) {
+      msg.innerHTML = `<div class="alert alert-error">Semua kolom wajib diisi!</div>`;
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Memproses...';
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'bukaBlokir',
+          idUser,
+          tipe,
+          alasan,
+          adminTu
+        })
+      });
+      const data = await res.json();
+
+      if (data.status === 'sukses') {
+        msg.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+        document.getElementById('id-user').value = '';
+        document.getElementById('alasan').value = '';
+      } else {
+        msg.innerHTML = `<div class="alert alert-error">${data.message || 'Gagal membuka blokir.'}</div>`;
+      }
+    } catch (e) {
+      msg.innerHTML = `<div class="alert alert-error">Gagal terhubung ke server sekolah.</div>`;
+    }
+
+    btn.disabled = false;
+    btn.innerText = 'Buka Blokir Sekarang';
+  }
+</script>
+</body>
+</html>
