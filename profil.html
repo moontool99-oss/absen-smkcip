@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Validasi Kartu - SMK CIP</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; padding: 20px; background: #f1f5f9; color: #1e293b;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+    }
+    .card {
+      width: 100%; max-width: 400px; background: #ffffff; border-radius: 16px;
+      padding: 28px 24px; box-shadow: 0 4px 16px rgba(0,0,0,0.08); text-align: center;
+    }
+    .header-tag {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+      color: #1d4ed8; text-transform: uppercase; margin-bottom: 6px;
+    }
+    h2 { margin: 0 0 20px 0; font-size: 20px; color: #0f172a; }
+    .avatar {
+      width: 72px; height: 72px; border-radius: 50%; background: #dbeafe;
+      color: #1d4ed8; font-size: 28px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;
+    }
+    .info-box {
+      background: #f8fafc; border-radius: 10px; padding: 14px;
+      text-align: left; margin-top: 16px; border: 1px solid #e2e8f0;
+    }
+    .row {
+      display: flex; justify-content: space-between; padding: 8px 0;
+      border-bottom: 1px solid #e2e8f0; font-size: 14px;
+    }
+    .row:last-child { border-bottom: none; }
+    .label { color: #64748b; }
+    .value { font-weight: 600; color: #0f172a; text-align: right; }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; margin-top: 8px;
+    }
+    .badge-valid { background: #dcfce7; color: #166534; }
+    .badge-block { background: #fee2e2; color: #991b1b; }
+    .badge-wait { background: #fef9c3; color: #854d0e; }
+    .error-msg { color: #dc2626; font-weight: 600; margin-top: 12px; }
+    .footer { font-size: 12px; color: #94a3b8; margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header-tag">SMK CIP • Validasi Kartu Resmi</div>
+  <h2>Identitas Pemilik Kartu</h2>
+
+  <div id="loading">Memeriksa keaslian kartu...</div>
+
+  <div id="content" style="display: none;">
+    <div class="avatar" id="avatar-inisial">?</div>
+    <h3 id="nama" style="margin: 0; font-size: 19px;">-</h3>
+    <div id="status-badge" class="badge badge-wait">-</div>
+
+    <div class="info-box">
+      <div class="row">
+        <span class="label">ID Kartu</span>
+        <span class="value" id="id-kartu">-</span>
+      </div>
+      <div class="row">
+        <span class="label">Peran</span>
+        <span class="value" id="tipe">-</span>
+      </div>
+      <div class="row" id="row-kelas" style="display: none;">
+        <span class="label">Kelas</span>
+        <span class="value" id="kelas">-</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="error-box" class="error-msg" style="display: none;"></div>
+  <div class="footer">absensi.smkcip.sch.id</div>
+</div>
+
+<script>
+  // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyhaftKbUJlIeM-hiRudbLZrsMunkBN3Lz3xMiqKZyZpEhmQZ1FP2nQRjQbNNNrXFE/exec';
+
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+
+  async function muatBiodata() {
+    const loading = document.getElementById('loading');
+    const content = document.getElementById('content');
+    const errorBox = document.getElementById('error-box');
+
+    if (!id) {
+      loading.style.display = 'none';
+      errorBox.style.display = 'block';
+      errorBox.innerText = 'ID kartu tidak ditemukan pada tautan QR.';
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_URL}?id=${encodeURIComponent(id)}`);
+      const data = await res.json();
+      loading.style.display = 'none';
+
+      if (data.status === 'error') {
+        errorBox.style.display = 'block';
+        errorBox.innerText = data.message || 'Kartu tidak terdaftar di database sekolah.';
+        return;
+      }
+
+      content.style.display = 'block';
+      document.getElementById('nama').innerText = data.nama;
+      document.getElementById('avatar-inisial').innerText = data.nama.charAt(0).toUpperCase();
+      document.getElementById('id-kartu').innerText = id;
+      document.getElementById('tipe').innerText = data.tipe;
+
+      if (data.tipe === 'Siswa') {
+        document.getElementById('row-kelas').style.display = 'flex';
+        document.getElementById('kelas').innerText = data.kelas;
+      }
+
+      const badge = document.getElementById('status-badge');
+      const statusText = data.status || 'Aktif';
+      if (statusText === 'Aktif' || statusText === 'Siap_Mengajar' || statusText === 'Sedang_Mengajar') {
+        badge.className = 'badge badge-valid';
+        badge.innerText = 'KARTU AKTIF (' + statusText.replaceAll('_', ' ') + ')';
+      } else {
+        badge.className = 'badge badge-block';
+        badge.innerText = statusText.replaceAll('_', ' ');
+      }
+    } catch (e) {
+      loading.style.display = 'none';
+      errorBox.style.display = 'block';
+      errorBox.innerText = 'Gagal terhubung ke server sekolah. Coba lagi.';
+    }
+  }
+
+  muatBiodata();
+</script>
+</body>
+</html>
