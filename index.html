@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Absensi Guru - SMK CIP</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: #1e293b; }
+    .container { max-width: 480px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 16px;
+    }
+    h2, h3 { margin-top: 0; color: #0f172a; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; margin-top: 12px; }
+    input, select, textarea, button {
+      width: 100%; padding: 12px; border-radius: 8px;
+      border: 1px solid #cbd5e1; font-size: 15px;
+    }
+    button {
+      background: var(--primary); color: white; border: none;
+      font-weight: 600; margin-top: 16px; cursor: pointer;
+    }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-danger { background: var(--danger); }
+    .btn-success { background: var(--success); }
+    .hidden { display: none !important; }
+    .alert {
+      padding: 12px; border-radius: 8px; font-size: 14px; margin-top: 12px; font-weight: 500;
+    }
+    .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .badge-red { background: #fee2e2; color: #dc2626; }
+    .badge-green { background: #dcfce7; color: #16a34a; }
+    .siswa-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #e2e8f0;
+    }
+    .siswa-merah { color: var(--danger); font-weight: 600; }
+    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-top: 12px; }
+    .device-box {
+      font-size: 12px; background: #f8fafc; padding: 8px; border-radius: 6px;
+      border: 1px dashed #94a3b8; word-break: break-all; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div style="text-align: center; margin-bottom: 16px;">
+    <h2 style="margin-bottom: 4px;">Absensi Kelas SMK CIP</h2>
+    <small style="color: #64748b;">Sistem Terintegrasi Gerbang & Jadwal</small>
+  </div>
+
+  <!-- SECTION 1: LOGIN GURU -->
+  <div id="sec-login" class="card">
+    <h3>Login Guru</h3>
+    <label>ID Guru (NIP / Kode Guru)</label>
+    <input type="text" id="login-id" placeholder="Contoh: G001">
+    
+    <label>PIN Login</label>
+    <input type="password" id="login-pin" placeholder="Masukkan PIN">
+
+    <button id="btn-login" onclick="prosesLogin()">Masuk & Cek Radius Sekolah</button>
+
+    <div class="device-box">
+      <strong>Device ID HP Ini (Untuk Admin/TU):</strong><br>
+      <span id="display-device-id">Memuat...</span>
+    </div>
+    <div id="login-msg"></div>
+  </div>
+
+  <!-- SECTION 2: PILIH JADWAL & BAB MATERI -->
+  <div id="sec-jadwal" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;" id="guru-nama">Halo, Guru</h3>
+      <span id="guru-sesi-badge" class="badge badge-green">Siap Mengajar</span>
+    </div>
+
+    <label>Pilih Jadwal Kelas / Piket Hari Ini</label>
+    <select id="select-jadwal"></select>
+
+    <label>Bab / Materi yang Diajarkan (Wajib)</label>
+    <textarea id="input-materi" rows="2" placeholder="Contoh: Bab 3 - Konfigurasi Routing Statis"></textarea>
+
+    <button id="btn-buka-kelas" onclick="bukaSesiKelas()">Mulai Sesi & Buka Kamera Scan</button>
+    <button class="btn-danger" onclick="location.reload()">Keluar</button>
+    <div id="jadwal-msg"></div>
+  </div>
+
+  <!-- SECTION 3: SCANNER & DAFTAR SISWA -->
+  <div id="sec-absen" class="card hidden">
+    <h3>Absensi Siswa</h3>
+    <div id="reader"></div>
+    <div id="scan-msg"></div>
+
+    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+
+    <h4>Absen Manual / Surat Sakit & Izin</h4>
+    <label>Pilih Siswa</label>
+    <select id="manual-siswa"></select>
+
+    <label>Status Kehadiran</label>
+    <select id="manual-status" onchange="toggleUploadSurat()">
+      <option value="Hadir">Hadir</option>
+      <option value="Sakit">Sakit (Wajib Foto Surat)</option>
+      <option value="Izin">Izin (Wajib Foto Surat)</option>
+      <option value="Alpha">Alpha / Bolos (Tanpa Surat)</option>
+    </select>
+
+    <div id="box-upload" class="hidden">
+      <label>Unggah Foto Surat Keterangan</label>
+      <input type="file" id="file-surat" accept="image/*" capture="environment">
+    </div>
+
+    <label>Keterangan (Opsional)</label>
+    <input type="text" id="manual-ket" placeholder="Catatan tambahan...">
+
+    <button class="btn-success" onclick="simpanAbsenManual()">Simpan Status Siswa</button>
+
+    <h4 style="margin-top: 24px;">Status Absen Gerbang Kelas Ini</h4>
+    <div id="list-siswa"></div>
+
+    <button class="btn-danger" onclick="selesaiMengajar()">Selesai Mengajar</button>
+  </div>
+</div>
+
+<script>
+  // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyhaftKbUJlIeM-hiRudbLZrsMunkBN3Lz3xMiqKZyZpEhmQZ1FP2nQRjQbNNNrXFE/exec';
+
+  let currentGuruId = '';
+  let currentJadwalId = '';
+  let daftarSiswaKelas = [];
+  let html5QrcodeScanner = null;
+
+  // Buat atau ambil Device ID unik untuk HP ini
+  function getDeviceId() {
+    let devId = localStorage.getItem('smkcip_device_id');
+    if (!devId) {
+      devId = 'DEV-' + Math.random().toString(36).substring(2, 10).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+      localStorage.setItem('smkcip_device_id', devId);
+    }
+    return devId;
+  }
+  document.getElementById('display-device-id').innerText = getDeviceId();
+
+  // Fungsi kirim request POST ke GAS API
+  async function callApi(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  function showAlert(idEl, msg, type = 'error') {
+    document.getElementById(idEl).innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  }
+
+  // 1. LOGIN & GEOFENCING
+  function prosesLogin() {
+    const idGuru = document.getElementById('login-id').value.trim();
+    const pin = document.getElementById('login-pin').value.trim();
+    const btn = document.getElementById('btn-login');
+
+    if (!idGuru || !pin) return showAlert('login-msg', 'ID Guru dan PIN wajib diisi.');
+
+    btn.disabled = true;
+    btn.innerText = 'Memeriksa Lokasi GPS...';
+
+    if (!navigator.geolocation) {
+      btn.disabled = false;
+      btn.innerText = 'Masuk & Cek Radius Sekolah';
+      return showAlert('login-msg', 'Browser HP tidak mendukung GPS.');
+    }
+
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      try {
+        const res = await callApi({
+          action: 'loginGuru',
+          idGuru,
+          pin,
+          deviceId: getDeviceId(),
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude
+        });
+
+        if (res.status !== 'sukses') {
+          showAlert('login-msg', res.message, 'error');
+        } else {
+          currentGuruId = idGuru;
+          document.getElementById('guru-nama').innerText = `Halo, ${res.nama}`;
+          const badge = document.getElementById('guru-sesi-badge');
+          if (res.statusSesi === 'Siap_Mengajar') {
+            badge.className = 'badge badge-green';
+            badge.innerText = 'Siap Mengajar';
+          } else {
+            badge.className = 'badge badge-red';
+            badge.innerText = 'Wajib Scan Gerbang!';
+            document.getElementById('btn-buka-kelas').disabled = true;
+          }
+
+          const sel = document.getElementById('select-jadwal');
+          sel.innerHTML = res.jadwal.map(j =>
+            `<option value="${j.ID_Jadwal}">${j.Jam_Mulai} - ${j.Kelas} (${j.Mata_Pelajaran})${j.ID_Guru !== idGuru ? ' [GANTI/PIKET]' : ''}</option>`
+          ).join('');
+
+          document.getElementById('sec-login').classList.add('hidden');
+          document.getElementById('sec-jadwal').classList.remove('hidden');
+        }
+      } catch (e) {
+        showAlert('login-msg', 'Gagal terhubung ke server.');
+      }
+      btn.disabled = false;
+      btn.innerText = 'Masuk & Cek Radius Sekolah';
+    }, () => {
+      btn.disabled = false;
+      btn.innerText = 'Masuk & Cek Radius Sekolah';
+      showAlert('login-msg', 'Izin lokasi (GPS) ditolak. Wajib aktifkan GPS!');
+    }, { enableHighAccuracy: true });
+  }
+
+  // 2. BUKA SESI KELAS
+  async function bukaSesiKelas() {
+    const idJadwal = document.getElementById('select-jadwal').value;
+    const babMateri = document.getElementById('input-materi').value.trim();
+
+    if (!babMateri) return showAlert('jadwal-msg', 'Bab/Materi wajib diisi!');
+
+    const res = await callApi({
+      action: 'bukaKelas',
+      idGuruLogin: currentGuruId,
+      idJadwal,
+      babMateri
+    });
+
+    if (res.status !== 'sukses') {
+      return showAlert('jadwal-msg', res.message, 'error');
+    }
+
+    currentJadwalId = idJadwal;
+    daftarSiswaKelas = res.siswa;
+    renderDaftarSiswa();
+
+    document.getElementById('sec-jadwal').classList.add('hidden');
+    document.getElementById('sec-absen').classList.remove('hidden');
+    mulaiScanner();
+  }
+
+  function renderDaftarSiswa() {
+    const listEl = document.getElementById('list-siswa');
+    const selManual = document.getElementById('manual-siswa');
+
+    listEl.innerHTML = daftarSiswaKelas.map(s => `
+      <div class="siswa-item">
+        <span class="${s.sudahGerbang ? '' : 'siswa-merah'}">${s.nama} (${s.id})</span>
+        <span class="badge ${s.sudahGerbang ? 'badge-green' : 'badge-red'}">
+          ${s.sudahGerbang ? 'Sudah Gerbang' : 'Belum Gerbang'}
+        </span>
+      </div>
+    `).join('');
+
+    selManual.innerHTML = daftarSiswaKelas.map(s =>
+      `<option value="${s.id}">${s.nama} (${s.id})</option>`
+    ).join('');
+  }
+
+  // 3. SCANNER QR/BARCODE
+  function mulaiScanner() {
+    html5QrcodeScanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 220 });
+    html5QrcodeScanner.render(async (decodedText) => {
+      html5QrcodeScanner.pause();
+      const res = await callApi({
+        action: 'absenSiswa',
+        idJadwal: currentJadwalId,
+        barcodeOrId: decodedText,
+        status: 'Hadir'
+      });
+      showAlert('scan-msg', res.message, res.status === 'sukses' ? 'success' : 'error');
+      setTimeout(() => html5QrcodeScanner.resume(), 2000);
+    });
+  }
+
+  function toggleUploadSurat() {
+    const st = document.getElementById('manual-status').value;
+    document.getElementById('box-upload').classList.toggle('hidden', st !== 'Sakit' && st !== 'Izin');
+  }
+
+  // 4. ABSEN MANUAL + UPLOAD FOTO SURAT
+  async function simpanAbsenManual() {
+    const idSiswa = document.getElementById('manual-siswa').value;
+    const status = document.getElementById('manual-status').value;
+    const ket = document.getElementById('manual-ket').value;
+    const fileInput = document.getElementById('file-surat');
+
+    let base64Foto = '';
+    let namaFile = '';
+
+    if (status === 'Sakit' || status === 'Izin') {
+      if (!fileInput.files.length) {
+        return showAlert('scan-msg', 'Wajib unggah foto surat keterangan!');
+      }
+      const file = fileInput.files[0];
+      namaFile = file.name;
+      base64Foto = await toBase64(file);
+    }
+
+    const res = await callApi({
+      action: 'absenSiswa',
+      idJadwal: currentJadwalId,
+      barcodeOrId: idSiswa,
+      status,
+      base64Foto,
+      namaFile,
+      keterangan: ket
+    });
+    showAlert('scan-msg', res.message, res.status === 'sukses' ? 'success' : 'error');
+  }
+
+  function toBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = err => reject(err);
+    });
+  }
+
+  function selesaiMengajar() {
+    if (html5QrcodeScanner) html5QrcodeScanner.clear();
+    alert('Sesi selesai! Jangan lupa scan barcode gerbang/validasi sebelum mengajar di kelas berikutnya.');
+    location.reload();
+  }
+</script>
+</body>
+</html>
