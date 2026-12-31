@@ -4,150 +4,208 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Absensi Guru - SMK CIP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
-    :root {
-      --primary: #1d4ed8;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --bg: #f1f5f9;
-      --card: #ffffff;
+    body {
+      background: linear-gradient(135deg, #eff6ff 0%, #f1f5f9 100%);
+      min-height: 100vh;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: #1e293b; }
-    .container { max-width: 480px; margin: 0 auto; }
-    .card {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-      margin-bottom: 16px;
+    #reader { border-radius: 12px; overflow: hidden; border: 2px solid #e2e8f0; }
+    #reader video { border-radius: 10px; }
+    @keyframes popIn {
+      from { transform: scale(0.88); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
-    h2, h3 { margin-top: 0; color: #0f172a; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; margin-top: 12px; }
-    input, select, textarea, button {
-      width: 100%; padding: 12px; border-radius: 8px;
-      border: 1px solid #cbd5e1; font-size: 15px;
-    }
-    button {
-      background: var(--primary); color: white; border: none;
-      font-weight: 600; margin-top: 16px; cursor: pointer;
-    }
-    button:disabled { background: #94a3b8; cursor: not-allowed; }
-    .btn-danger { background: var(--danger); }
-    .btn-success { background: var(--success); }
-    .hidden { display: none !important; }
-    .alert {
-      padding: 12px; border-radius: 8px; font-size: 14px; margin-top: 12px; font-weight: 500;
-    }
-    .alert-error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
-    .alert-success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
-    .badge-red { background: #fee2e2; color: #dc2626; }
-    .badge-green { background: #dcfce7; color: #16a34a; }
-    .siswa-item {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 10px 0; border-bottom: 1px solid #e2e8f0;
-    }
-    .siswa-merah { color: var(--danger); font-weight: 600; }
-    #reader { width: 100%; border-radius: 8px; overflow: hidden; margin-top: 12px; }
-    .device-box {
-      font-size: 12px; background: #f8fafc; padding: 8px; border-radius: 6px;
-      border: 1px dashed #94a3b8; word-break: break-all; margin-top: 10px;
-    }
+    .animate-pop { animation: popIn 0.2s ease-out; }
   </style>
 </head>
-<body>
+<body class="text-slate-800 p-4 md:p-6">
 
-<div class="container">
-  <div style="text-align: center; margin-bottom: 16px;">
-    <h2 style="margin-bottom: 4px;">Absensi Kelas SMK CIP</h2>
-    <small style="color: #64748b;">Sistem Terintegrasi Gerbang & Jadwal</small>
-  </div>
-
-  <!-- SECTION 1: LOGIN GURU -->
-  <div id="sec-login" class="card">
-    <h3>Login Guru</h3>
-    <label>ID Guru (NIP / Kode Guru)</label>
-    <input type="text" id="login-id" placeholder="Contoh: G001">
-    
-    <label>PIN Login</label>
-    <input type="password" id="login-pin" placeholder="Masukkan PIN">
-
-    <button id="btn-login" onclick="prosesLogin()">Masuk & Cek Radius Sekolah</button>
-
-    <div class="device-box">
-      <strong>Device ID HP Ini (Untuk Admin/TU):</strong><br>
-      <span id="display-device-id">Memuat...</span>
+  <!-- POP-UP MODAL NOTIFIKASI -->
+  <div id="popup-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="popup-card" class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center animate-pop border border-slate-100">
+      <div id="popup-icon" class="w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-emerald-100 text-emerald-600">
+        ✓
+      </div>
+      <h3 id="popup-title" class="text-xl font-bold text-slate-900 mb-1">Berhasil!</h3>
+      <p id="popup-text" class="text-sm text-slate-600 mb-5 leading-relaxed">-</p>
+      <button onclick="tutupPopup()" class="w-full py-2.5 rounded-xl font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
+        Tutup
+      </button>
     </div>
-    <div id="login-msg"></div>
   </div>
 
-  <!-- SECTION 2: PILIH JADWAL & BAB MATERI -->
-  <div id="sec-jadwal" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="margin:0;" id="guru-nama">Halo, Guru</h3>
-      <span id="guru-sesi-badge" class="badge badge-green">Siap Mengajar</span>
+  <div class="max-w-md mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-6 pt-2">
+      <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-blue-600 text-white font-extrabold text-lg shadow-lg shadow-blue-600/20 mb-2">
+        CIP
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Absensi Kelas SMK CIP</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Sistem Terintegrasi Gerbang &amp; Jadwal</p>
     </div>
 
-    <label>Pilih Jadwal Kelas / Piket Hari Ini</label>
-    <select id="select-jadwal"></select>
+    <!-- SECTION 1: LOGIN GURU -->
+    <div id="sec-login" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+      <h2 class="text-lg font-bold text-slate-900 mb-4">Login Guru</h2>
 
-    <label>Bab / Materi yang Diajarkan (Wajib)</label>
-    <textarea id="input-materi" rows="2" placeholder="Contoh: Bab 3 - Konfigurasi Routing Statis"></textarea>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">ID Guru (NUPTK / Kode Guru)</label>
+          <input type="text" id="login-id" placeholder="Contoh: G001"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
 
-    <button id="btn-buka-kelas" onclick="bukaSesiKelas()">Mulai Sesi & Buka Kamera Scan</button>
-    <button class="btn-danger" onclick="location.reload()">Keluar</button>
-    <div id="jadwal-msg"></div>
-  </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">PIN Login</label>
+          <input type="password" id="login-pin" placeholder="Masukkan PIN"
+            class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+        </div>
 
-  <!-- SECTION 3: SCANNER & DAFTAR SISWA -->
-  <div id="sec-absen" class="card hidden">
-    <h3>Absensi Siswa</h3>
-    <div id="reader"></div>
-    <div id="scan-msg"></div>
+        <button id="btn-login" onclick="prosesLogin()"
+          class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+          Masuk &amp; Cek Radius Sekolah
+        </button>
+      </div>
 
-    <hr style="margin: 20px 0; border: 0; border-top: 1px solid #e2e8f0;">
+      <div class="mt-5 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3 text-xs text-slate-600">
+        <div class="font-semibold text-slate-700 mb-1">Device ID HP Ini (Untuk Admin/TU):</div>
+        <div id="display-device-id" class="font-mono text-slate-800 break-all">Memuat...</div>
+      </div>
 
-    <h4>Absen Manual / Surat Sakit & Izin</h4>
-    <label>Pilih Siswa</label>
-    <select id="manual-siswa"></select>
-
-    <label>Status Kehadiran</label>
-    <select id="manual-status" onchange="toggleUploadSurat()">
-      <option value="Hadir">Hadir</option>
-      <option value="Sakit">Sakit (Wajib Foto Surat)</option>
-      <option value="Izin">Izin (Wajib Foto Surat)</option>
-      <option value="Alpha">Alpha / Bolos (Tanpa Surat)</option>
-    </select>
-
-    <div id="box-upload" class="hidden">
-      <label>Unggah Foto Surat Keterangan</label>
-      <input type="file" id="file-surat" accept="image/*" capture="environment">
+      <div id="login-msg" class="mt-3"></div>
     </div>
 
-    <label>Keterangan (Opsional)</label>
-    <input type="text" id="manual-ket" placeholder="Catatan tambahan...">
+    <!-- SECTION 2: PILIH JADWAL & BAB MATERI -->
+    <div id="sec-jadwal" class="hidden bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80">
+      <div class="flex items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-100">
+        <div>
+          <div class="text-xs text-slate-500">Selamat datang,</div>
+          <h2 id="guru-nama" class="text-lg font-bold text-slate-900">Guru</h2>
+        </div>
+        <span id="guru-sesi-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">
+          Siap Mengajar
+        </span>
+      </div>
 
-    <button class="btn-success" onclick="simpanAbsenManual()">Simpan Status Siswa</button>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Jadwal Kelas / Piket Hari Ini</label>
+          <select id="select-jadwal"
+            class="w-full rounded-xl border border-slate-300 px-3 py-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+        </div>
 
-    <h4 style="margin-top: 24px;">Status Absen Gerbang Kelas Ini</h4>
-    <div id="list-siswa"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Bab / Materi yang Diajarkan (Wajib)</label>
+          <textarea id="input-materi" rows="2" placeholder="Contoh: Bab 3 - Konfigurasi Routing Statis"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
 
-    <button class="btn-danger" onclick="selesaiMengajar()">Selesai Mengajar</button>
+        <button id="btn-buka-kelas" onclick="bukaSesiKelas()"
+          class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+          Mulai Sesi &amp; Buka Kamera Scan
+        </button>
+
+        <button onclick="location.reload()"
+          class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm transition">
+          Keluar Akun
+        </button>
+      </div>
+
+      <div id="jadwal-msg" class="mt-3"></div>
+    </div>
+
+    <!-- SECTION 3: SCANNER & DAFTAR SISWA -->
+    <div id="sec-absen" class="hidden space-y-4">
+      <!-- Kartu Scanner & Status Kunci -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-slate-900">Absensi Siswa</h3>
+          <span id="badge-kunci" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">
+            Absen Terbuka
+          </span>
+        </div>
+
+        <div id="box-scanner">
+          <div id="reader"></div>
+        </div>
+        <div id="box-terkunci" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-center text-sm font-medium">
+          Absensi kelas sudah <b>dikunci</b>.<br>
+          <span class="text-xs font-normal">Lanjutkan mengajar, lalu tekan tombol <b>"Selesai Mengajar"</b> saat jam pelajaran berakhir.</span>
+        </div>
+
+        <div id="scan-msg" class="mt-3"></div>
+
+        <!-- Tombol Kunci Absen -->
+        <button id="btn-kunci-absen" onclick="kunciAbsensi()"
+          class="mt-4 w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+          🔒 Selesai Mengabsen / Kunci Absen
+        </button>
+      </div>
+
+      <!-- Form Manual / Surat Sakit & Izin -->
+      <div id="box-manual" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h4 class="font-bold text-slate-900 text-sm mb-3">Absen Manual / Surat Sakit &amp; Izin</h4>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Siswa</label>
+            <select id="manual-siswa" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white"></select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kehadiran</label>
+            <select id="manual-status" onchange="toggleUploadSurat()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white">
+              <option value="Hadir">Hadir</option>
+              <option value="Sakit">Sakit (Wajib Foto Surat)</option>
+              <option value="Izin">Izin (Wajib Foto Surat)</option>
+              <option value="Alpha">Alpha / Bolos (Tanpa Surat)</option>
+            </select>
+          </div>
+
+          <div id="box-upload" class="hidden">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Unggah Foto Surat Keterangan</label>
+            <input type="file" id="file-surat" accept="image/*" capture="environment"
+              class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold border border-dashed border-slate-300 rounded-xl p-2">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (Opsional)</label>
+            <input type="text" id="manual-ket" placeholder="Catatan tambahan..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
+          </div>
+
+          <button onclick="simpanAbsenManual()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+            Simpan Status Siswa
+          </button>
+        </div>
+      </div>
+
+      <!-- Daftar Status Gerbang Siswa -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <h4 class="font-bold text-slate-900 text-sm mb-3">Status Absen Gerbang Kelas Ini</h4>
+        <div id="list-siswa" class="divide-y divide-slate-100"></div>
+      </div>
+
+      <!-- Tombol Selesai Mengajar (Catat Jam Keluar Kelas) -->
+      <button id="btn-selesai-mengajar" onclick="selesaiMengajar()"
+        class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3.5 rounded-2xl shadow-md transition mb-8">
+        Selesai Mengajar (Keluar Kelas)
+      </button>
+    </div>
   </div>
-</div>
 
 <script>
-  // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
   const API_URL = 'https://script.google.com/macros/s/AKfycbwhv-2wRCAM-joTXIILF2DXcUp0z3cPYwSJcMRu1lQekpHyaytgiNzan1rNPg_-1xTohA/exec';
 
   let currentGuruId = '';
   let currentJadwalId = '';
   let daftarSiswaKelas = [];
   let html5QrcodeScanner = null;
+  let absenTerkunci = false;
+  let popupTimer = null;
 
-  // Buat atau ambil Device ID unik untuk HP ini
+  // Tetap mempertahankan fungsi Device ID lama
   function getDeviceId() {
     let devId = localStorage.getItem('smkcip_device_id');
     if (!devId) {
@@ -158,7 +216,6 @@
   }
   document.getElementById('display-device-id').innerText = getDeviceId();
 
-  // Fungsi kirim request POST ke GAS API
   async function callApi(payload) {
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -168,7 +225,46 @@
   }
 
   function showAlert(idEl, msg, type = 'error') {
-    document.getElementById(idEl).innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+    const color = type === 'success'
+      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+      : 'bg-red-50 text-red-800 border-red-200';
+    document.getElementById(idEl).innerHTML = `<div class="p-3 rounded-xl border text-xs font-medium ${color}">${msg}</div>`;
+  }
+
+  // POP-UP NOTIFIKASI HASIL SCAN / SIMPAN
+  function tampilkanPopup(judul, pesan, tipe = 'success') {
+    const overlay = document.getElementById('popup-overlay');
+    const icon = document.getElementById('popup-icon');
+    const title = document.getElementById('popup-title');
+    const text = document.getElementById('popup-text');
+
+    title.textContent = judul;
+    text.textContent = pesan;
+
+    if (tipe === 'success') {
+      icon.className = 'w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-emerald-100 text-emerald-600';
+      icon.textContent = '✓';
+    } else {
+      icon.className = 'w-16 h-16 rounded-full mx-auto flex items-center justify-center text-3xl mb-4 bg-red-100 text-red-600';
+      icon.textContent = '✕';
+    }
+
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+
+    if (popupTimer) clearTimeout(popupTimer);
+    popupTimer = setTimeout(() => {
+      tutupPopup();
+    }, 3000);
+  }
+
+  function tutupPopup() {
+    const overlay = document.getElementById('popup-overlay');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+    if (html5QrcodeScanner && !absenTerkunci) {
+      try { html5QrcodeScanner.resume(); } catch (e) {}
+    }
   }
 
   // 1. LOGIN & GEOFENCING
@@ -203,13 +299,13 @@
           showAlert('login-msg', res.message, 'error');
         } else {
           currentGuruId = idGuru;
-          document.getElementById('guru-nama').innerText = `Halo, ${res.nama}`;
+          document.getElementById('guru-nama').innerText = res.nama;
           const badge = document.getElementById('guru-sesi-badge');
           if (res.statusSesi === 'Siap_Mengajar') {
-            badge.className = 'badge badge-green';
+            badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
             badge.innerText = 'Siap Mengajar';
           } else {
-            badge.className = 'badge badge-red';
+            badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700';
             badge.innerText = 'Wajib Scan Gerbang!';
             document.getElementById('btn-buka-kelas').disabled = true;
           }
@@ -254,6 +350,7 @@
 
     currentJadwalId = idJadwal;
     daftarSiswaKelas = res.siswa;
+    absenTerkunci = false;
     renderDaftarSiswa();
 
     document.getElementById('sec-jadwal').classList.add('hidden');
@@ -266,9 +363,11 @@
     const selManual = document.getElementById('manual-siswa');
 
     listEl.innerHTML = daftarSiswaKelas.map(s => `
-      <div class="siswa-item">
-        <span class="${s.sudahGerbang ? '' : 'siswa-merah'}">${s.nama} (${s.id})</span>
-        <span class="badge ${s.sudahGerbang ? 'badge-green' : 'badge-red'}">
+      <div class="flex items-center justify-between py-2.5 text-sm">
+        <span class="${s.sudahGerbang ? 'text-slate-800 font-medium' : 'text-red-600 font-semibold'}">
+          ${s.nama} <span class="text-xs font-mono text-slate-400">(${s.id})</span>
+        </span>
+        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${s.sudahGerbang ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
           ${s.sudahGerbang ? 'Sudah Gerbang' : 'Belum Gerbang'}
         </span>
       </div>
@@ -279,20 +378,47 @@
     ).join('');
   }
 
-  // 3. SCANNER QR/BARCODE
+  // 3. SCANNER QR/BARCODE + POP-UP
   function mulaiScanner() {
     html5QrcodeScanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 220 });
     html5QrcodeScanner.render(async (decodedText) => {
+      if (absenTerkunci) return;
       html5QrcodeScanner.pause();
+
       const res = await callApi({
         action: 'absenSiswa',
         idJadwal: currentJadwalId,
         barcodeOrId: decodedText,
         status: 'Hadir'
       });
-      showAlert('scan-msg', res.message, res.status === 'sukses' ? 'success' : 'error');
-      setTimeout(() => html5QrcodeScanner.resume(), 2000);
+
+      const isOk = res.status === 'sukses';
+      showAlert('scan-msg', res.message, isOk ? 'success' : 'error');
+      tampilkanPopup(isOk ? 'Absen Berhasil!' : 'Absen Ditolak!', res.message, isOk ? 'success' : 'error');
     });
+  }
+
+  // 4. KUNCI ABSEN (SELESAI MENGABSEN, TAPI BELUM KELUAR KELAS)
+  function kunciAbsensi() {
+    if (absenTerkunci) return;
+    if (!confirm('Kunci absensi kelas ini? Setelah dikunci, kamera scanner dan input manual akan ditutup.')) return;
+
+    absenTerkunci = true;
+    if (html5QrcodeScanner) {
+      try { html5QrcodeScanner.clear(); } catch (e) {}
+      html5QrcodeScanner = null;
+    }
+
+    document.getElementById('box-scanner').classList.add('hidden');
+    document.getElementById('box-manual').classList.add('hidden');
+    document.getElementById('btn-kunci-absen').classList.add('hidden');
+    document.getElementById('box-terkunci').classList.remove('hidden');
+
+    const badge = document.getElementById('badge-kunci');
+    badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+    badge.textContent = 'Absen Terkunci';
+
+    tampilkanPopup('Absen Dikunci', 'Silakan lanjutkan mengajar dan tekan "Selesai Mengajar" saat jam pelajaran berakhir.', 'success');
   }
 
   function toggleUploadSurat() {
@@ -300,8 +426,9 @@
     document.getElementById('box-upload').classList.toggle('hidden', st !== 'Sakit' && st !== 'Izin');
   }
 
-  // 4. ABSEN MANUAL + UPLOAD FOTO SURAT
+  // 5. ABSEN MANUAL + UPLOAD FOTO SURAT
   async function simpanAbsenManual() {
+    if (absenTerkunci) return;
     const idSiswa = document.getElementById('manual-siswa').value;
     const status = document.getElementById('manual-status').value;
     const ket = document.getElementById('manual-ket').value;
@@ -312,7 +439,7 @@
 
     if (status === 'Sakit' || status === 'Izin') {
       if (!fileInput.files.length) {
-        return showAlert('scan-msg', 'Wajib unggah foto surat keterangan!');
+        return tampilkanPopup('Gagal', 'Wajib unggah foto surat keterangan!', 'error');
       }
       const file = fileInput.files[0];
       namaFile = file.name;
@@ -328,7 +455,10 @@
       namaFile,
       keterangan: ket
     });
-    showAlert('scan-msg', res.message, res.status === 'sukses' ? 'success' : 'error');
+
+    const isOk = res.status === 'sukses';
+    showAlert('scan-msg', res.message, isOk ? 'success' : 'error');
+    tampilkanPopup(isOk ? 'Berhasil Disimpan!' : 'Ditolak!', res.message, isOk ? 'success' : 'error');
   }
 
   function toBase64(file) {
@@ -340,9 +470,21 @@
     });
   }
 
-  function selesaiMengajar() {
-    if (html5QrcodeScanner) html5QrcodeScanner.clear();
-    alert('Sesi selesai! Jangan lupa scan barcode gerbang/validasi sebelum mengajar di kelas berikutnya.');
+  // 6. SELESAI MENGAJAR (CATAT JAM KELUAR KELAS DI DATABASE)
+  async function selesaiMengajar() {
+    if (!confirm('Akhiri sesi mengajar dan catat waktu keluar kelas sekarang?')) return;
+
+    if (html5QrcodeScanner) {
+      try { html5QrcodeScanner.clear(); } catch (e) {}
+    }
+
+    const res = await callApi({
+      action: 'selesaiMengajar',
+      idGuruLogin: currentGuruId,
+      idJadwal: currentJadwalId
+    });
+
+    alert(res.message || 'Sesi mengajar selesai! Waktu keluar kelas telah dicatat.');
     location.reload();
   }
 </script>
