@@ -101,6 +101,10 @@
         </span>
       </div>
 
+      <!-- KETERANGAN KHUSUS JIKA GURU JUGA BERTUGAS PIKET -->
+      <div id="info-piket-badge" class="hidden mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-medium leading-relaxed">
+      </div>
+
       <div class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Jadwal Kelas / Piket Hari Ini</label>
@@ -247,7 +251,7 @@
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbzjwqZ9O7lR5awMgNkbVPzQM8yFRqzLsV2EGW2gRlX5re9D2IfynVRl0dvjHXff-Q2Jlg/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbyUFX_Jp71zg2EczM6w3ddvYt8QfXh2nJuAYWwk1SM1DUOwpFtz1yEywlCA1aUuck-ptA/exec';
   const SESSION_KEY = 'smkcip_session_guru';
 
   let state = {
@@ -255,6 +259,9 @@
     guruId: '',
     guruNama: '',
     statusSesi: '',
+    isPiket: false,
+    punyaMapelSendiri: false,
+    isTugasGanda: false,
     jadwalList: [],
     jadwalId: '',
     jadwalLabel: '',
@@ -267,6 +274,11 @@
   let isScanningPaused = false;
   let realtimeTimer = null;
   let popupTimer = null;
+
+  // Normalisasi ID agar perbandingan kebal angka 0 di depan
+  function normId(val) {
+    return String(val || '').trim().replace(/^'+/, '').replace(/^0+/, '');
+  }
 
   // Tetap mempertahankan fungsi Device ID lama
   function getDeviceId() {
@@ -310,6 +322,9 @@
   async function callApi(payload) {
     const res = await fetch(API_URL, {
       method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
       body: JSON.stringify(payload)
     });
     return await res.json();
@@ -386,6 +401,9 @@
           state.guruId = idGuru;
           state.guruNama = res.nama;
           state.statusSesi = res.statusSesi;
+          state.isPiket = res.isPiket || false;
+          state.punyaMapelSendiri = res.punyaMapelSendiri || false;
+          state.isTugasGanda = res.isTugasGanda || false;
           state.jadwalList = res.jadwal || [];
           simpanState();
           tampilkanHalamanJadwal();
@@ -404,6 +422,7 @@
     document.getElementById('guru-nama').innerText = state.guruNama;
     const badge = document.getElementById('guru-sesi-badge');
     const btnBuka = document.getElementById('btn-buka-kelas');
+    const infoPiket = document.getElementById('info-piket-badge');
 
     if (state.statusSesi === 'Siap_Mengajar') {
       badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
@@ -415,10 +434,24 @@
       btnBuka.disabled = true;
     }
 
+    // Deteksi apakah guru punya jadwal mengajar sendiri + jadwal piket di hari yang sama
+    const punyaMapel = state.punyaMapelSendiri || state.jadwalList.some(j => normId(j.ID_Guru) === normId(state.guruId));
+    if (state.isTugasGanda || (state.isPiket && punyaMapel)) {
+      infoPiket.classList.remove('hidden');
+      infoPiket.innerHTML = '<b>📌 Tugas Ganda Hari Ini:</b> Anda memiliki <b>Jam Mengajar</b> sekaligus bertugas sebagai <b>Guru Piket</b>. Anda dapat memilih jadwal sendiri atau menggantikan kelas guru lain.';
+    } else if (state.isPiket) {
+      infoPiket.classList.remove('hidden');
+      infoPiket.innerHTML = '<b>📌 Petugas Piket Hari Ini:</b> Anda dapat masuk ke jadwal guru lain yang berhalangan hadir.';
+    } else {
+      infoPiket.classList.add('hidden');
+    }
+
     const sel = document.getElementById('select-jadwal');
-    sel.innerHTML = state.jadwalList.map(j =>
-      `<option value="${j.ID_Jadwal}">${j.Jam_Mulai} - ${j.Kelas} (${j.Mata_Pelajaran})${j.ID_Guru !== state.guruId ? ' [GANTI/PIKET]' : ''}</option>`
-    ).join('');
+    sel.innerHTML = state.jadwalList.map(j => {
+      const isMilikSendiri = normId(j.ID_Guru) === normId(state.guruId);
+      const labelPeran = isMilikSendiri ? ' [MAPEL ANDA]' : ' [GANTI/PIKET]';
+      return `<option value="${j.ID_Jadwal}">${j.Jam_Mulai} - ${j.Kelas} (${j.Mata_Pelajaran})${labelPeran}</option>`;
+    }).join('');
 
     document.getElementById('sec-login').classList.add('hidden');
     document.getElementById('sec-absen').classList.add('hidden');
