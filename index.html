@@ -11,13 +11,25 @@
       background: linear-gradient(135deg, #eff6ff 0%, #f1f5f9 100%);
       min-height: 100vh;
     }
-    #reader { border-radius: 12px; overflow: hidden; border: 2px solid #e2e8f0; }
-    #reader video { border-radius: 10px; }
+    #reader { border-radius: 12px; overflow: hidden; border: 2px solid #cbd5e1; background: #0f172a; }
+    #reader video { border-radius: 10px; width: 100% !important; }
     @keyframes popIn {
       from { transform: scale(0.88); opacity: 0; }
       to { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.2s ease-out; }
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255,255,255,0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body class="text-slate-800 p-4 md:p-6">
@@ -64,7 +76,7 @@
         </div>
 
         <button id="btn-login" onclick="prosesLogin()"
-          class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 rounded-xl shadow-sm transition">
+          class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 rounded-xl shadow-sm transition flex items-center justify-center">
           Masuk &amp; Cek Radius Sekolah
         </button>
       </div>
@@ -103,11 +115,11 @@
         </div>
 
         <button id="btn-buka-kelas" onclick="bukaSesiKelas()"
-          class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 rounded-xl shadow-sm transition">
-          Mulai Sesi &amp; Buka Kamera Scan
+          class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 text-white font-semibold py-3 rounded-xl shadow-sm transition flex items-center justify-center">
+          Mulai Sesi &amp; Masuk Kelas
         </button>
 
-        <button onclick="location.reload()"
+        <button onclick="logoutGuru()"
           class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 rounded-xl text-sm transition">
           Keluar Akun
         </button>
@@ -118,18 +130,35 @@
 
     <!-- SECTION 3: SCANNER & DAFTAR SISWA -->
     <div id="sec-absen" class="hidden space-y-4">
-      <!-- Kartu Scanner & Status Kunci -->
+      <!-- Info Kelas Aktif -->
+      <div class="bg-blue-600 text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+        <div>
+          <div class="text-[11px] text-blue-100 uppercase tracking-wider font-semibold">Kelas Aktif</div>
+          <div id="info-kelas-aktif" class="font-bold text-sm mt-0.5">-</div>
+        </div>
+        <span id="badge-kunci" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20 text-white">
+          Absen Terbuka
+        </span>
+      </div>
+
+      <!-- Kartu Scanner Kamera -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-slate-900">Absensi Siswa</h3>
-          <span id="badge-kunci" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">
-            Absen Terbuka
-          </span>
+          <h3 class="font-bold text-slate-900">Scan Kartu Siswa</h3>
+          <span id="status-kamera" class="text-[11px] font-semibold text-slate-400">Kamera Mati</span>
         </div>
 
         <div id="box-scanner">
-          <div id="reader"></div>
+          <div id="reader" class="hidden mb-3"></div>
+          <button id="btn-toggle-kamera" onclick="toggleKamera()"
+            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+            📷 Buka Kamera Scanner
+          </button>
+          <p class="text-[11px] text-slate-500 text-center mt-2">
+            Tekan tombol biru di atas lalu izinkan akses kamera pada HP Anda.
+          </p>
         </div>
+
         <div id="box-terkunci" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 text-center text-sm font-medium">
           Absensi kelas sudah <b>dikunci</b>.<br>
           <span class="text-xs font-normal">Lanjutkan mengajar, lalu tekan tombol <b>"Selesai Mengajar"</b> saat jam pelajaran berakhir.</span>
@@ -174,35 +203,69 @@
             <input type="text" id="manual-ket" placeholder="Catatan tambahan..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm">
           </div>
 
-          <button onclick="simpanAbsenManual()"
-            class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+          <button id="btn-simpan-manual" onclick="simpanAbsenManual()"
+            class="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center">
             Simpan Status Siswa
           </button>
         </div>
       </div>
 
-      <!-- Daftar Status Gerbang Siswa -->
+      <!-- Daftar Status Siswa Realtime -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
-        <h4 class="font-bold text-slate-900 text-sm mb-3">Status Absen Gerbang Kelas Ini</h4>
-        <div id="list-siswa" class="divide-y divide-slate-100"></div>
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="font-bold text-slate-900 text-sm">Daftar Siswa Kelas Ini</h4>
+          <span class="flex items-center gap-1 text-[10px] font-semibold text-emerald-600">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Realtime
+          </span>
+        </div>
+
+        <!-- Ringkasan Angka -->
+        <div class="grid grid-cols-3 gap-2 mb-3 text-center">
+          <div class="bg-emerald-50 rounded-xl py-2 border border-emerald-100">
+            <div id="count-hijau" class="text-base font-extrabold text-emerald-700">0</div>
+            <div class="text-[10px] font-semibold text-emerald-600">Diabsen</div>
+          </div>
+          <div class="bg-amber-50 rounded-xl py-2 border border-amber-100">
+            <div id="count-kuning" class="text-base font-extrabold text-amber-700">0</div>
+            <div class="text-[10px] font-semibold text-amber-600">Belum Kelas</div>
+          </div>
+          <div class="bg-red-50 rounded-xl py-2 border border-red-100">
+            <div id="count-merah" class="text-base font-extrabold text-red-700">0</div>
+            <div class="text-[10px] font-semibold text-red-600">Belum Gerbang</div>
+          </div>
+        </div>
+
+        <div id="list-siswa" class="space-y-2"></div>
       </div>
 
       <!-- Tombol Selesai Mengajar (Catat Jam Keluar Kelas) -->
       <button id="btn-selesai-mengajar" onclick="selesaiMengajar()"
-        class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3.5 rounded-2xl shadow-md transition mb-8">
+        class="w-full bg-red-600 hover:bg-red-700 disabled:bg-slate-400 text-white font-bold py-3.5 rounded-2xl shadow-md transition mb-8 flex items-center justify-center">
         Selesai Mengajar (Keluar Kelas)
       </button>
     </div>
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbw7PUIgYeUHdae1KqN2AiRdV9PjQ877i1GqMwSNF1Pwi9jLQAQVy6NGWluGGfx3Lf0NmQ/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbwhv-2wRCAM-joTXIILF2DXcUp0z3cPYwSJcMRu1lQekpHyaytgiNzan1rNPg_-1xTohA/exec';
+  const SESSION_KEY = 'smkcip_session_guru';
 
-  let currentGuruId = '';
-  let currentJadwalId = '';
-  let daftarSiswaKelas = [];
-  let html5QrcodeScanner = null;
-  let absenTerkunci = false;
+  let state = {
+    page: 'login', // 'login' | 'jadwal' | 'absen'
+    guruId: '',
+    guruNama: '',
+    statusSesi: '',
+    jadwalList: [],
+    jadwalId: '',
+    jadwalLabel: '',
+    siswaList: [],
+    absenTerkunci: false
+  };
+
+  let html5QrCode = null;
+  let kameraAktif = false;
+  let isScanningPaused = false;
+  let realtimeTimer = null;
   let popupTimer = null;
 
   // Tetap mempertahankan fungsi Device ID lama
@@ -215,6 +278,34 @@
     return devId;
   }
   document.getElementById('display-device-id').innerText = getDeviceId();
+
+  // Simpan & pulihkan sesi agar refresh tidak kembali ke halaman login
+  function simpanState() {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(state));
+  }
+
+  function muatState() {
+    try {
+      const saved = localStorage.getItem(SESSION_KEY);
+      if (!saved) return;
+      state = JSON.parse(saved);
+
+      if (state.page === 'jadwal' && state.guruId) {
+        tampilkanHalamanJadwal();
+      } else if (state.page === 'absen' && state.guruId && state.jadwalId) {
+        tampilkanHalamanAbsen();
+        if (state.absenTerkunci) terapkanTampilanTerkunci();
+        mulaiPollingRealtime();
+      }
+    } catch (e) {}
+  }
+
+  function setBtnLoading(btnId, loading, loadingText, defaultHtml) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.innerHTML = loading ? `<span class="spinner"></span> ${loadingText}` : defaultHtml;
+  }
 
   async function callApi(payload) {
     const res = await fetch(API_URL, {
@@ -253,39 +344,32 @@
     overlay.classList.add('flex');
 
     if (popupTimer) clearTimeout(popupTimer);
-    popupTimer = setTimeout(() => {
-      tutupPopup();
-    }, 3000);
+    popupTimer = setTimeout(() => tutupPopup(), 2800);
   }
 
   function tutupPopup() {
     const overlay = document.getElementById('popup-overlay');
     overlay.classList.add('hidden');
     overlay.classList.remove('flex');
-    if (html5QrcodeScanner && !absenTerkunci) {
-      try { html5QrcodeScanner.resume(); } catch (e) {}
-    }
+    isScanningPaused = false;
   }
 
   // 1. LOGIN & GEOFENCING
   function prosesLogin() {
     const idGuru = document.getElementById('login-id').value.trim();
     const pin = document.getElementById('login-pin').value.trim();
-    const btn = document.getElementById('btn-login');
-
     if (!idGuru || !pin) return showAlert('login-msg', 'ID Guru dan PIN wajib diisi.');
 
-    btn.disabled = true;
-    btn.innerText = 'Memeriksa Lokasi GPS...';
+    setBtnLoading('btn-login', true, 'Memeriksa Lokasi GPS...', 'Masuk &amp; Cek Radius Sekolah');
 
     if (!navigator.geolocation) {
-      btn.disabled = false;
-      btn.innerText = 'Masuk & Cek Radius Sekolah';
+      setBtnLoading('btn-login', false, '', 'Masuk &amp; Cek Radius Sekolah');
       return showAlert('login-msg', 'Browser HP tidak mendukung GPS.');
     }
 
     navigator.geolocation.getCurrentPosition(async (pos) => {
       try {
+        setBtnLoading('btn-login', true, 'Memverifikasi Akun...', 'Masuk &amp; Cek Radius Sekolah');
         const res = await callApi({
           action: 'loginGuru',
           idGuru,
@@ -298,127 +382,276 @@
         if (res.status !== 'sukses') {
           showAlert('login-msg', res.message, 'error');
         } else {
-          currentGuruId = idGuru;
-          document.getElementById('guru-nama').innerText = res.nama;
-          const badge = document.getElementById('guru-sesi-badge');
-          if (res.statusSesi === 'Siap_Mengajar') {
-            badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
-            badge.innerText = 'Siap Mengajar';
-          } else {
-            badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700';
-            badge.innerText = 'Wajib Scan Gerbang!';
-            document.getElementById('btn-buka-kelas').disabled = true;
-          }
-
-          const sel = document.getElementById('select-jadwal');
-          sel.innerHTML = res.jadwal.map(j =>
-            `<option value="${j.ID_Jadwal}">${j.Jam_Mulai} - ${j.Kelas} (${j.Mata_Pelajaran})${j.ID_Guru !== idGuru ? ' [GANTI/PIKET]' : ''}</option>`
-          ).join('');
-
-          document.getElementById('sec-login').classList.add('hidden');
-          document.getElementById('sec-jadwal').classList.remove('hidden');
+          state.page = 'jadwal';
+          state.guruId = idGuru;
+          state.guruNama = res.nama;
+          state.statusSesi = res.statusSesi;
+          state.jadwalList = res.jadwal || [];
+          simpanState();
+          tampilkanHalamanJadwal();
         }
       } catch (e) {
         showAlert('login-msg', 'Gagal terhubung ke server.');
       }
-      btn.disabled = false;
-      btn.innerText = 'Masuk & Cek Radius Sekolah';
+      setBtnLoading('btn-login', false, '', 'Masuk &amp; Cek Radius Sekolah');
     }, () => {
-      btn.disabled = false;
-      btn.innerText = 'Masuk & Cek Radius Sekolah';
+      setBtnLoading('btn-login', false, '', 'Masuk &amp; Cek Radius Sekolah');
       showAlert('login-msg', 'Izin lokasi (GPS) ditolak. Wajib aktifkan GPS!');
     }, { enableHighAccuracy: true });
   }
 
+  function tampilkanHalamanJadwal() {
+    document.getElementById('guru-nama').innerText = state.guruNama;
+    const badge = document.getElementById('guru-sesi-badge');
+    const btnBuka = document.getElementById('btn-buka-kelas');
+
+    if (state.statusSesi === 'Siap_Mengajar') {
+      badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
+      badge.innerText = 'Siap Mengajar';
+      btnBuka.disabled = false;
+    } else {
+      badge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700';
+      badge.innerText = 'Wajib Scan Gerbang!';
+      btnBuka.disabled = true;
+    }
+
+    const sel = document.getElementById('select-jadwal');
+    sel.innerHTML = state.jadwalList.map(j =>
+      `<option value="${j.ID_Jadwal}">${j.Jam_Mulai} - ${j.Kelas} (${j.Mata_Pelajaran})${j.ID_Guru !== state.guruId ? ' [GANTI/PIKET]' : ''}</option>`
+    ).join('');
+
+    document.getElementById('sec-login').classList.add('hidden');
+    document.getElementById('sec-absen').classList.add('hidden');
+    document.getElementById('sec-jadwal').classList.remove('hidden');
+  }
+
+  function logoutGuru() {
+    stopPollingRealtime();
+    matikanKamera();
+    localStorage.removeItem(SESSION_KEY);
+    location.reload();
+  }
+
   // 2. BUKA SESI KELAS
   async function bukaSesiKelas() {
-    const idJadwal = document.getElementById('select-jadwal').value;
+    const sel = document.getElementById('select-jadwal');
+    const idJadwal = sel.value;
+    const jadwalLabel = sel.options[sel.selectedIndex]?.text || idJadwal;
     const babMateri = document.getElementById('input-materi').value.trim();
 
     if (!babMateri) return showAlert('jadwal-msg', 'Bab/Materi wajib diisi!');
 
-    const res = await callApi({
-      action: 'bukaKelas',
-      idGuruLogin: currentGuruId,
-      idJadwal,
-      babMateri
-    });
+    setBtnLoading('btn-buka-kelas', true, 'Membuka Sesi Kelas...', 'Mulai Sesi &amp; Masuk Kelas');
+    try {
+      const res = await callApi({
+        action: 'bukaKelas',
+        idGuruLogin: state.guruId,
+        idJadwal,
+        babMateri
+      });
 
-    if (res.status !== 'sukses') {
-      return showAlert('jadwal-msg', res.message, 'error');
+      if (res.status !== 'sukses') {
+        showAlert('jadwal-msg', res.message, 'error');
+      } else {
+        state.page = 'absen';
+        state.jadwalId = idJadwal;
+        state.jadwalLabel = jadwalLabel;
+        state.siswaList = res.siswa || [];
+        state.absenTerkunci = false;
+        simpanState();
+        tampilkanHalamanAbsen();
+        await refreshStatusRealtime();
+        mulaiPollingRealtime();
+      }
+    } catch (e) {
+      showAlert('jadwal-msg', 'Gagal terhubung ke server.');
     }
-
-    currentJadwalId = idJadwal;
-    daftarSiswaKelas = res.siswa;
-    absenTerkunci = false;
-    renderDaftarSiswa();
-
-    document.getElementById('sec-jadwal').classList.add('hidden');
-    document.getElementById('sec-absen').classList.remove('hidden');
-    mulaiScanner();
+    setBtnLoading('btn-buka-kelas', false, '', 'Mulai Sesi &amp; Masuk Kelas');
   }
 
+  function tampilkanHalamanAbsen() {
+    document.getElementById('info-kelas-aktif').textContent = state.jadwalLabel;
+    renderDaftarSiswa();
+    document.getElementById('sec-login').classList.add('hidden');
+    document.getElementById('sec-jadwal').classList.add('hidden');
+    document.getElementById('sec-absen').classList.remove('hidden');
+  }
+
+  // 3. LIST SISWA RAPI DENGAN 3 WARNA STATUS (HIJAU, KUNING, MERAH)
   function renderDaftarSiswa() {
     const listEl = document.getElementById('list-siswa');
     const selManual = document.getElementById('manual-siswa');
+    const prevSelected = selManual.value;
 
-    listEl.innerHTML = daftarSiswaKelas.map(s => `
-      <div class="flex items-center justify-between py-2.5 text-sm">
-        <span class="${s.sudahGerbang ? 'text-slate-800 font-medium' : 'text-red-600 font-semibold'}">
-          ${s.nama} <span class="text-xs font-mono text-slate-400">(${s.id})</span>
-        </span>
-        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${s.sudahGerbang ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
-          ${s.sudahGerbang ? 'Sudah Gerbang' : 'Belum Gerbang'}
-        </span>
-      </div>
-    `).join('');
+    let cHijau = 0, cKuning = 0, cMerah = 0;
 
-    selManual.innerHTML = daftarSiswaKelas.map(s =>
-      `<option value="${s.id}">${s.nama} (${s.id})</option>`
+    listEl.innerHTML = state.siswaList.map(s => {
+      const sudahDiabsen = s.statusAbsen && s.statusAbsen !== '';
+      let cardCls = '', badgeCls = '', labelStatus = '';
+
+      if (sudahDiabsen) {
+        cHijau++;
+        cardCls = 'bg-emerald-50 border-emerald-200';
+        badgeCls = 'bg-emerald-600 text-white';
+        labelStatus = `✓ Sudah Diabsen (${s.statusAbsen})`;
+      } else if (!s.sudahGerbang) {
+        cMerah++;
+        cardCls = 'bg-red-50 border-red-200';
+        badgeCls = 'bg-red-600 text-white';
+        labelStatus = '✕ Belum Absen Gerbang';
+      } else {
+        cKuning++;
+        cardCls = 'bg-amber-50 border-amber-200';
+        badgeCls = 'bg-amber-500 text-white';
+        labelStatus = '• Belum Diabsen Kelas';
+      }
+
+      return `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${cardCls}">
+          <div class="min-w-0">
+            <div class="text-sm font-bold text-slate-900 truncate">${s.nama}</div>
+            <div class="text-[11px] font-mono text-slate-500">${s.id}</div>
+          </div>
+          <span class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full ${badgeCls}">
+            ${labelStatus}
+          </span>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('count-hijau').textContent = cHijau;
+    document.getElementById('count-kuning').textContent = cKuning;
+    document.getElementById('count-merah').textContent = cMerah;
+
+    selManual.innerHTML = state.siswaList.map(s =>
+      `<option value="${s.id}">${s.nama} (${s.id})${s.statusAbsen ? ' - Sudah: ' + s.statusAbsen : ''}</option>`
     ).join('');
+    if (prevSelected) selManual.value = prevSelected;
   }
 
-  // 3. SCANNER QR/BARCODE + POP-UP
-  function mulaiScanner() {
-    html5QrcodeScanner = new Html5QrcodeScanner('reader', { fps: 10, qrbox: 220 });
-    html5QrcodeScanner.render(async (decodedText) => {
-      if (absenTerkunci) return;
-      html5QrcodeScanner.pause();
-
-      const res = await callApi({
-        action: 'absenSiswa',
-        idJadwal: currentJadwalId,
-        barcodeOrId: decodedText,
-        status: 'Hadir'
-      });
-
-      const isOk = res.status === 'sukses';
-      showAlert('scan-msg', res.message, isOk ? 'success' : 'error');
-      tampilkanPopup(isOk ? 'Absen Berhasil!' : 'Absen Ditolak!', res.message, isOk ? 'success' : 'error');
-    });
+  // 4. REALTIME POLLING TIAP 5 DETIK
+  async function refreshStatusRealtime() {
+    if (state.page !== 'absen' || !state.jadwalId) return;
+    try {
+      const res = await callApi({ action: 'getStatusKelas', idJadwal: state.jadwalId });
+      if (res.status === 'sukses' && Array.isArray(res.siswa)) {
+        state.siswaList = res.siswa;
+        simpanState();
+        renderDaftarSiswa();
+      }
+    } catch (e) {}
   }
 
-  // 4. KUNCI ABSEN (SELESAI MENGABSEN, TAPI BELUM KELUAR KELAS)
-  function kunciAbsensi() {
-    if (absenTerkunci) return;
+  function mulaiPollingRealtime() {
+    stopPollingRealtime();
+    realtimeTimer = setInterval(refreshStatusRealtime, 5000);
+  }
+
+  function stopPollingRealtime() {
+    if (realtimeTimer) {
+      clearInterval(realtimeTimer);
+      realtimeTimer = null;
+    }
+  }
+
+  // 5. KAMERA SCANNER DENGAN TOMBOL JELAS
+  async function toggleKamera() {
+    if (state.absenTerkunci) return;
+    if (kameraAktif) {
+      await matikanKamera();
+    } else {
+      await nyalakanKamera();
+    }
+  }
+
+  async function nyalakanKamera() {
+    const readerEl = document.getElementById('reader');
+    const btn = document.getElementById('btn-toggle-kamera');
+    const statusEl = document.getElementById('status-kamera');
+
+    readerEl.classList.remove('hidden');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Membuka Kamera...';
+
+    try {
+      if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
+      await html5QrCode.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        async (decodedText) => {
+          if (isScanningPaused || state.absenTerkunci) return;
+          isScanningPaused = true;
+
+          const res = await callApi({
+            action: 'absenSiswa',
+            idJadwal: state.jadwalId,
+            barcodeOrId: decodedText,
+            status: 'Hadir'
+          });
+
+          const isOk = res.status === 'sukses';
+          showAlert('scan-msg', res.message, isOk ? 'success' : 'error');
+          tampilkanPopup(isOk ? 'Absen Berhasil!' : 'Absen Ditolak!', res.message, isOk ? 'success' : 'error');
+          if (isOk) await refreshStatusRealtime();
+        },
+        () => {}
+      );
+
+      kameraAktif = true;
+      btn.disabled = false;
+      btn.className = 'w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm';
+      btn.innerHTML = '⏹ Matikan Kamera Scanner';
+      statusEl.textContent = 'Kamera Aktif';
+      statusEl.className = 'text-[11px] font-bold text-emerald-600';
+    } catch (err) {
+      readerEl.classList.add('hidden');
+      btn.disabled = false;
+      btn.innerHTML = '📷 Buka Kamera Scanner';
+      showAlert('scan-msg', 'Gagal membuka kamera. Pastikan izin kamera sudah diberikan di browser HP Anda.');
+    }
+  }
+
+  async function matikanKamera() {
+    const readerEl = document.getElementById('reader');
+    const btn = document.getElementById('btn-toggle-kamera');
+    const statusEl = document.getElementById('status-kamera');
+
+    if (html5QrCode && kameraAktif) {
+      try { await html5QrCode.stop(); } catch (e) {}
+    }
+    kameraAktif = false;
+    if (readerEl) readerEl.classList.add('hidden');
+    if (btn) {
+      btn.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm';
+      btn.innerHTML = '📷 Buka Kamera Scanner';
+    }
+    if (statusEl) {
+      statusEl.textContent = 'Kamera Mati';
+      statusEl.className = 'text-[11px] font-semibold text-slate-400';
+    }
+  }
+
+  // 6. KUNCI ABSEN (SELESAI MENGABSEN, BELUM KELUAR KELAS)
+  async function kunciAbsensi() {
+    if (state.absenTerkunci) return;
     if (!confirm('Kunci absensi kelas ini? Setelah dikunci, kamera scanner dan input manual akan ditutup.')) return;
 
-    absenTerkunci = true;
-    if (html5QrcodeScanner) {
-      try { html5QrcodeScanner.clear(); } catch (e) {}
-      html5QrcodeScanner = null;
-    }
+    state.absenTerkunci = true;
+    simpanState();
+    await matikanKamera();
+    terapkanTampilanTerkunci();
+    tampilkanPopup('Absen Dikunci', 'Silakan lanjutkan mengajar dan tekan "Selesai Mengajar" saat jam pelajaran berakhir.', 'success');
+  }
 
+  function terapkanTampilanTerkunci() {
     document.getElementById('box-scanner').classList.add('hidden');
     document.getElementById('box-manual').classList.add('hidden');
     document.getElementById('btn-kunci-absen').classList.add('hidden');
     document.getElementById('box-terkunci').classList.remove('hidden');
 
     const badge = document.getElementById('badge-kunci');
-    badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+    badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-300 text-amber-950';
     badge.textContent = 'Absen Terkunci';
-
-    tampilkanPopup('Absen Dikunci', 'Silakan lanjutkan mengajar dan tekan "Selesai Mengajar" saat jam pelajaran berakhir.', 'success');
   }
 
   function toggleUploadSurat() {
@@ -426,9 +659,9 @@
     document.getElementById('box-upload').classList.toggle('hidden', st !== 'Sakit' && st !== 'Izin');
   }
 
-  // 5. ABSEN MANUAL + UPLOAD FOTO SURAT
+  // 7. ABSEN MANUAL + UPLOAD FOTO SURAT
   async function simpanAbsenManual() {
-    if (absenTerkunci) return;
+    if (state.absenTerkunci) return;
     const idSiswa = document.getElementById('manual-siswa').value;
     const status = document.getElementById('manual-status').value;
     const ket = document.getElementById('manual-ket').value;
@@ -446,19 +679,29 @@
       base64Foto = await toBase64(file);
     }
 
-    const res = await callApi({
-      action: 'absenSiswa',
-      idJadwal: currentJadwalId,
-      barcodeOrId: idSiswa,
-      status,
-      base64Foto,
-      namaFile,
-      keterangan: ket
-    });
+    setBtnLoading('btn-simpan-manual', true, 'Menyimpan Data...', 'Simpan Status Siswa');
+    try {
+      const res = await callApi({
+        action: 'absenSiswa',
+        idJadwal: state.jadwalId,
+        barcodeOrId: idSiswa,
+        status,
+        base64Foto,
+        namaFile,
+        keterangan: ket
+      });
 
-    const isOk = res.status === 'sukses';
-    showAlert('scan-msg', res.message, isOk ? 'success' : 'error');
-    tampilkanPopup(isOk ? 'Berhasil Disimpan!' : 'Ditolak!', res.message, isOk ? 'success' : 'error');
+      const isOk = res.status === 'sukses';
+      showAlert('scan-msg', res.message, isOk ? 'success' : 'error');
+      tampilkanPopup(isOk ? 'Berhasil Disimpan!' : 'Ditolak!', res.message, isOk ? 'success' : 'error');
+      if (isOk) {
+        document.getElementById('manual-ket').value = '';
+        await refreshStatusRealtime();
+      }
+    } catch (e) {
+      tampilkanPopup('Error', 'Gagal terhubung ke server.', 'error');
+    }
+    setBtnLoading('btn-simpan-manual', false, '', 'Simpan Status Siswa');
   }
 
   function toBase64(file) {
@@ -470,23 +713,31 @@
     });
   }
 
-  // 6. SELESAI MENGAJAR (CATAT JAM KELUAR KELAS DI DATABASE)
+  // 8. SELESAI MENGAJAR (CATAT JAM KELUAR & HAPUS SESI)
   async function selesaiMengajar() {
     if (!confirm('Akhiri sesi mengajar dan catat waktu keluar kelas sekarang?')) return;
 
-    if (html5QrcodeScanner) {
-      try { html5QrcodeScanner.clear(); } catch (e) {}
+    setBtnLoading('btn-selesai-mengajar', true, 'Menyimpan Waktu Keluar...', 'Selesai Mengajar (Keluar Kelas)');
+    stopPollingRealtime();
+    await matikanKamera();
+
+    try {
+      const res = await callApi({
+        action: 'selesaiMengajar',
+        idGuruLogin: state.guruId,
+        idJadwal: state.jadwalId
+      });
+      alert(res.message || 'Sesi mengajar selesai! Waktu keluar kelas telah dicatat.');
+      localStorage.removeItem(SESSION_KEY);
+      location.reload();
+    } catch (e) {
+      setBtnLoading('btn-selesai-mengajar', false, '', 'Selesai Mengajar (Keluar Kelas)');
+      alert('Gagal terhubung ke server. Coba tekan sekali lagi.');
     }
-
-    const res = await callApi({
-      action: 'selesaiMengajar',
-      idGuruLogin: currentGuruId,
-      idJadwal: currentJadwalId
-    });
-
-    alert(res.message || 'Sesi mengajar selesai! Waktu keluar kelas telah dicatat.');
-    location.reload();
   }
+
+  // Pulihkan halaman saat browser di-refresh
+  muatState();
 </script>
 </body>
 </html>
