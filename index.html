@@ -282,6 +282,7 @@
     jadwalLabel: '',
     siswaList: [],
     absenTerkunci: false,
+    terkunciPerJadwal: {}, // menyimpan status kunci absen per ID_Jadwal
     materiAktif: {} // menyimpan Bab/Materi yang sudah dikunci per ID_Jadwal
   };
 
@@ -318,12 +319,13 @@
       if (!saved) return;
       state = JSON.parse(saved);
       if (!state.materiAktif) state.materiAktif = {};
+      if (!state.terkunciPerJadwal) state.terkunciPerJadwal = {};
 
       if (state.page === 'jadwal' && state.guruId) {
         tampilkanHalamanJadwal();
       } else if (state.page === 'absen' && state.guruId && state.jadwalId) {
+        state.absenTerkunci = !!state.terkunciPerJadwal[state.jadwalId];
         tampilkanHalamanAbsen();
-        if (state.absenTerkunci) terapkanTampilanTerkunci();
         mulaiPollingRealtime();
       }
     } catch (e) {}
@@ -422,6 +424,8 @@
           state.punyaMapelSendiri = res.punyaMapelSendiri || false;
           state.isTugasGanda = res.isTugasGanda || false;
           state.jadwalList = res.jadwal || [];
+          state.absenTerkunci = false;
+          state.terkunciPerJadwal = {};
           state.materiAktif = {};
           simpanState();
           tampilkanHalamanJadwal();
@@ -524,13 +528,14 @@
         showAlert('jadwal-msg', res.message, 'error');
       } else {
         if (!state.materiAktif) state.materiAktif = {};
+        if (!state.terkunciPerJadwal) state.terkunciPerJadwal = {};
         state.materiAktif[idJadwal] = res.babMateri || babMateri;
 
         state.page = 'absen';
         state.jadwalId = idJadwal;
         state.jadwalLabel = jadwalLabel;
         state.siswaList = res.siswa || [];
-        state.absenTerkunci = false;
+        state.absenTerkunci = !!state.terkunciPerJadwal[idJadwal];
         simpanState();
 
         // Bersihkan notifikasi dari kelas sebelumnya
@@ -551,6 +556,13 @@
   function tampilkanHalamanAbsen() {
     document.getElementById('info-kelas-aktif').textContent = state.jadwalLabel;
     renderDaftarSiswa();
+
+    // Terapkan tampilan sesuai status kunci KHUSUS kelas ini saja
+    if (state.absenTerkunci) {
+      terapkanTampilanTerkunci();
+    } else {
+      terapkanTampilanTerbuka();
+    }
 
     // Tampilkan tombol pindah kelas khusus untuk guru piket
     const btnPindah = document.getElementById('btn-pindah-kelas-piket');
@@ -748,6 +760,8 @@
     if (!confirm('Kunci absensi kelas ini? Setelah dikunci, kamera scanner dan input manual akan ditutup.')) return;
 
     state.absenTerkunci = true;
+    if (!state.terkunciPerJadwal) state.terkunciPerJadwal = {};
+    state.terkunciPerJadwal[state.jadwalId] = true;
     simpanState();
     await matikanKamera();
     terapkanTampilanTerkunci();
@@ -763,6 +777,17 @@
     const badge = document.getElementById('badge-kunci');
     badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-300 text-amber-950';
     badge.textContent = 'Absen Terkunci';
+  }
+
+  function terapkanTampilanTerbuka() {
+    document.getElementById('box-scanner').classList.remove('hidden');
+    document.getElementById('box-manual').classList.remove('hidden');
+    document.getElementById('btn-kunci-absen').classList.remove('hidden');
+    document.getElementById('box-terkunci').classList.add('hidden');
+
+    const badge = document.getElementById('badge-kunci');
+    badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/20 text-white';
+    badge.textContent = 'Absen Terbuka';
   }
 
   function toggleUploadSurat() {
@@ -844,6 +869,9 @@
       if (state.isPiket) {
         if (state.materiAktif && state.jadwalId) {
           delete state.materiAktif[state.jadwalId];
+        }
+        if (state.terkunciPerJadwal && state.jadwalId) {
+          delete state.terkunciPerJadwal[state.jadwalId];
         }
         document.getElementById('scan-msg').innerHTML = '';
         document.getElementById('jadwal-msg').innerHTML = '';
