@@ -242,6 +242,12 @@
         <div id="list-siswa" class="space-y-2"></div>
       </div>
 
+      <!-- Tombol Khusus Guru Piket untuk Pindah ke Kelas Kosong Tanpa Menutup Kelas Ini -->
+      <button id="btn-pindah-kelas-piket" onclick="kembaliKeDaftarJadwal()"
+        class="hidden w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl shadow-sm transition text-sm">
+        🔄 Buka Kelas Lain / Tugas Piket (Tanpa Tutup Kelas Ini)
+      </button>
+
       <!-- Tombol Selesai Mengajar (Catat Jam Keluar Kelas) -->
       <button id="btn-selesai-mengajar" onclick="selesaiMengajar()"
         class="w-full bg-red-600 hover:bg-red-700 disabled:bg-slate-400 text-white font-bold py-3.5 rounded-2xl shadow-md transition mb-8 flex items-center justify-center">
@@ -251,7 +257,7 @@
   </div>
 
 <script>
-  const API_URL = 'https://script.google.com/macros/s/AKfycbyUFX_Jp71zg2EczM6w3ddvYt8QfXh2nJuAYWwk1SM1DUOwpFtz1yEywlCA1aUuck-ptA/exec';
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzBODSAz0kGl7gGlwwONM5Ln69PRf8EYKUBuMnP8k-XgwPgg2crDFPZx6eqfBaj9eEgHg/exec';
   const SESSION_KEY = 'smkcip_session_guru';
 
   let state = {
@@ -505,9 +511,24 @@
   function tampilkanHalamanAbsen() {
     document.getElementById('info-kelas-aktif').textContent = state.jadwalLabel;
     renderDaftarSiswa();
+
+    // Tampilkan tombol pindah kelas khusus untuk guru piket
+    const btnPindah = document.getElementById('btn-pindah-kelas-piket');
+    if (btnPindah) {
+      btnPindah.classList.toggle('hidden', !state.isPiket);
+    }
+
     document.getElementById('sec-login').classList.add('hidden');
     document.getElementById('sec-jadwal').classList.add('hidden');
     document.getElementById('sec-absen').classList.remove('hidden');
+  }
+
+  async function kembaliKeDaftarJadwal() {
+    stopPollingRealtime();
+    await matikanKamera();
+    state.page = 'jadwal';
+    simpanState();
+    tampilkanHalamanJadwal();
   }
 
   // 3. LIST SISWA RAPI DENGAN 3 WARNA STATUS (HIJAU, KUNING, MERAH)
@@ -618,6 +639,7 @@
           const res = await callApi({
             action: 'absenSiswa',
             idJadwal: state.jadwalId,
+            idGuruLogin: state.guruId,
             barcodeOrId: decodedText,
             status: 'Hadir'
           });
@@ -717,6 +739,7 @@
       const res = await callApi({
         action: 'absenSiswa',
         idJadwal: state.jadwalId,
+        idGuruLogin: state.guruId,
         barcodeOrId: idSiswa,
         status,
         base64Foto,
