@@ -769,7 +769,7 @@
     });
   }
 
-  // 8. SELESAI MENGAJAR (CATAT JAM KELUAR & HAPUS SESI)
+  // 8. SELESAI MENGAJAR (JIKA GURU PIKET, KEMBALI KE DAFTAR JADWAL TANPA LOGOUT)
   async function selesaiMengajar() {
     if (!confirm('Akhiri sesi mengajar dan catat waktu keluar kelas sekarang?')) return;
 
@@ -784,8 +784,21 @@
         idJadwal: state.jadwalId
       });
       alert(res.message || 'Sesi mengajar selesai! Waktu keluar kelas telah dicatat.');
-      localStorage.removeItem(SESSION_KEY);
-      location.reload();
+
+      if (state.isPiket) {
+        // Khusus Guru Piket: jangan logout, kembalikan ke daftar jadwal agar bisa lanjut ke kelasnya sendiri
+        state.page = 'jadwal';
+        state.jadwalId = '';
+        state.jadwalLabel = '';
+        state.siswaList = [];
+        state.absenTerkunci = false;
+        simpanState();
+        setBtnLoading('btn-selesai-mengajar', false, '', 'Selesai Mengajar (Keluar Kelas)');
+        tampilkanHalamanJadwal();
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+        location.reload();
+      }
     } catch (e) {
       setBtnLoading('btn-selesai-mengajar', false, '', 'Selesai Mengajar (Keluar Kelas)');
       alert('Gagal terhubung ke server. Coba tekan sekali lagi.');
