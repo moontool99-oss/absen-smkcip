@@ -19,13 +19,13 @@
 </head>
 <body class="text-slate-800 min-h-screen">
 
-  <!-- ================= LOGIN ADMIN / TU ================= -->
-  <div id="sec-login" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 to-blue-950">
+  <!-- ================= MODAL LOGIN ADMIN / TU ================= -->
+  <div id="sec-login" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-8">
       <div class="text-center mb-6">
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-700 text-white font-extrabold text-xl mb-3 shadow-lg">CIP</div>
-        <h1 class="text-2xl font-extrabold text-slate-900">Panel Admin / TU</h1>
-        <p class="text-xs text-slate-500 mt-1">Pusat Kendali Absensi &amp; Pos Gerbang</p>
+        <h1 class="text-2xl font-extrabold text-slate-900">Akses Khusus Admin</h1>
+        <p class="text-xs text-slate-500 mt-1">Menu ini dilindungi. Login sebagai Admin/TU untuk melanjutkan.</p>
       </div>
       <div class="space-y-4">
         <div>
@@ -37,40 +37,49 @@
           <input type="password" id="adm-pass" placeholder="••••••••" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-blue-600 outline-none">
         </div>
         <button id="btn-login" onclick="loginAdmin()" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-3 rounded-xl text-sm transition">
-          Masuk ke Control Panel
+          Buka Kunci Menu Admin
+        </button>
+        <button onclick="tutupModalLogin()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl text-xs transition">
+          Kembali ke Pos Gerbang
         </button>
         <div id="login-msg" class="text-xs text-center font-semibold text-red-600"></div>
       </div>
     </div>
   </div>
 
-  <!-- ================= DASHBOARD UTAMA ================= -->
-  <div id="sec-app" class="hidden min-h-screen flex flex-col md:flex-row">
+  <!-- ================= DASHBOARD UTAMA (LANGSUNG TERBUKA DI POS GERBANG) ================= -->
+  <div id="sec-app" class="min-h-screen flex flex-col md:flex-row">
     <!-- Sidebar Navigasi -->
     <aside class="w-full md:w-64 bg-slate-900 text-slate-200 p-4 flex flex-col shrink-0">
       <div class="flex items-center gap-3 pb-4 mb-4 border-b border-slate-800">
         <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-extrabold text-white">CIP</div>
         <div>
           <div class="font-bold text-sm text-white">Control Panel</div>
-          <div class="text-[11px] text-slate-400">Admin / TU SMK CIP</div>
+          <div id="status-akses" class="text-[11px] text-emerald-400 font-semibold">Mode Pos Gerbang</div>
         </div>
       </div>
 
       <nav class="space-y-1.5 flex-1 text-sm font-medium">
         <button onclick="bukaTab('tab-gerbang', this)" class="nav-btn nav-active w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">🚪 Pos Gerbang (Scan)</button>
-        <button onclick="bukaMonitoring(this)" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">📡 Monitoring Gerbang &amp; Blokir</button>
-        <button onclick="bukaTab('tab-rekap', this)" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">📊 Rekap &amp; Export</button>
-        <button onclick="bukaTab('tab-blokir', this)" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">🔓 Buka Blokir / Izin Pulang</button>
+
+        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center justify-between">
+          <span>Area Khusus Admin / TU</span>
+          <span id="badge-gembok">🔒</span>
+        </div>
+        <button onclick="cekAksesAdmin(() => bukaMonitoring(this))" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">📡 Monitoring &amp; Blokir</button>
+        <button onclick="cekAksesAdmin(() => bukaTab('tab-rekap', this))" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">📊 Rekap &amp; Export</button>
+        <button onclick="cekAksesAdmin(() => bukaTab('tab-blokir', this))" class="nav-btn w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-slate-800 transition">🔓 Buka Blokir / Izin</button>
+
         <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">Kelola Database</div>
-        <button onclick="bukaDb('Data_Siswa', this)" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">👨‍🎓 Data Siswa</button>
-        <button onclick="bukaDb('Data_Guru', this)" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">👨‍🏫 Data Guru</button>
-        <button onclick="bukaDb('Jadwal_Mapel', this)" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">📅 Jadwal Mapel</button>
-        <button onclick="bukaDb('Jadwal_Piket', this)" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">🛡️ Jadwal Piket</button>
-        <button onclick="bukaDb('Konfigurasi', this)" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">⚙️ Konfigurasi</button>
+        <button onclick="cekAksesAdmin(() => bukaDb('Data_Siswa', this))" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">👨‍🎓 Data Siswa</button>
+        <button onclick="cekAksesAdmin(() => bukaDb('Data_Guru', this))" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">👨‍🏫 Data Guru</button>
+        <button onclick="cekAksesAdmin(() => bukaDb('Jadwal_Mapel', this))" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">📅 Jadwal Mapel</button>
+        <button onclick="cekAksesAdmin(() => bukaDb('Jadwal_Piket', this))" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">🛡️ Jadwal Piket</button>
+        <button onclick="cekAksesAdmin(() => bukaDb('Konfigurasi', this))" class="nav-btn w-full text-left px-3.5 py-2 rounded-xl hover:bg-slate-800 transition">⚙️ Konfigurasi</button>
       </nav>
 
-      <button onclick="logoutAdmin()" class="mt-4 w-full bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition">
-        Keluar Akun Admin
+      <button id="btn-auth-toggle" onclick="toggleAuthAdmin()" class="mt-4 w-full bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition">
+        🔐 Login Admin / TU
       </button>
     </aside>
 
@@ -319,11 +328,65 @@
     return await res.json();
   }
 
-  // ===== 1. LOGIN ADMIN =====
-  if (localStorage.getItem(ADMIN_SESSION_KEY) === 'ok') {
-    document.getElementById('sec-login').classList.add('hidden');
-    document.getElementById('sec-app').classList.remove('hidden');
-    terapkanPresetTanggal();
+  // ===== 1. KEAMANAN & LOGIN ADMIN (AUTO-LOGOUT SAAT BROWSER DITUTUP) =====
+  let pendingAdminAction = null;
+
+  function isAdminLoggedIn() {
+    return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'ok';
+  }
+
+  function perbaruiUiStatusAuth() {
+    const statusEl = document.getElementById('status-akses');
+    const gembokEl = document.getElementById('badge-gembok');
+    const btnAuth = document.getElementById('btn-auth-toggle');
+
+    if (isAdminLoggedIn()) {
+      statusEl.innerText = 'Admin / TU Aktif';
+      statusEl.className = 'text-[11px] text-amber-400 font-semibold';
+      gembokEl.innerText = '🔓';
+      btnAuth.innerText = '🚪 Kunci & Keluar Admin';
+      btnAuth.className = 'mt-4 w-full bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition';
+    } else {
+      statusEl.innerText = 'Mode Pos Gerbang';
+      statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
+      gembokEl.innerText = '🔒';
+      btnAuth.innerText = '🔐 Login Admin / TU';
+      btnAuth.className = 'mt-4 w-full bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white py-2.5 rounded-xl text-xs font-bold transition';
+    }
+  }
+
+  // Inisialisasi saat halaman dibuka
+  perbaruiUiStatusAuth();
+  terapkanPresetTanggal();
+
+  function cekAksesAdmin(callback) {
+    if (isAdminLoggedIn()) {
+      callback();
+    } else {
+      pendingAdminAction = callback;
+      document.getElementById('login-msg').innerText = '';
+      document.getElementById('adm-pass').value = '';
+      const modal = document.getElementById('sec-login');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('adm-user').focus();
+    }
+  }
+
+  function tutupModalLogin() {
+    pendingAdminAction = null;
+    const modal = document.getElementById('sec-login');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('input-barcode').focus();
+  }
+
+  function toggleAuthAdmin() {
+    if (isAdminLoggedIn()) {
+      logoutAdmin();
+    } else {
+      cekAksesAdmin(() => {});
+    }
   }
 
   async function loginAdmin() {
@@ -335,10 +398,17 @@
     try {
       const res = await callApi({ action: 'loginAdmin', username, password });
       if (res.status === 'sukses') {
-        localStorage.setItem(ADMIN_SESSION_KEY, 'ok');
-        document.getElementById('sec-login').classList.add('hidden');
-        document.getElementById('sec-app').classList.remove('hidden');
-        terapkanPresetTanggal();
+        sessionStorage.setItem(ADMIN_SESSION_KEY, 'ok');
+        perbaruiUiStatusAuth();
+        const modal = document.getElementById('sec-login');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+
+        if (typeof pendingAdminAction === 'function') {
+          const fn = pendingAdminAction;
+          pendingAdminAction = null;
+          fn();
+        }
       } else {
         msg.innerText = res.message || 'Login gagal.';
       }
@@ -348,8 +418,9 @@
   }
 
   function logoutAdmin() {
-    localStorage.removeItem(ADMIN_SESSION_KEY);
-    location.reload();
+    sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    perbaruiUiStatusAuth();
+    bukaTab('tab-gerbang', document.querySelector('button[onclick*="tab-gerbang"]'));
   }
 
   // ===== 2. NAVIGASI TAB =====
@@ -547,7 +618,11 @@
     }
   }
 
-  // ===== 5. CRUD DATABASE =====
+  // ===== 5. CRUD DATABASE (DROPDOWN PINTAR UNTUK JADWAL MAPEL) =====
+  let refGuruList = [];
+  let refKelasList = [];
+  let refMapelList = [];
+
   async function muatDb(sheetName) {
     document.getElementById('db-body').innerHTML = '<tr><td class="p-4 text-center text-slate-400">Memuat data...</td></tr>';
     const res = await callApi({ action: 'getAllSheetData', sheetName });
@@ -557,6 +632,10 @@
     }
     dbHeaders = res.headers;
     dbRows = res.rows;
+
+    if (sheetName === 'Jadwal_Mapel') {
+      await muatReferensiJadwal();
+    }
 
     document.getElementById('db-head').innerHTML = `<tr>${dbHeaders.map(h => `<th class="p-3 whitespace-nowrap">${h}</th>`).join('')}<th class="p-3 text-right">Aksi</th></tr>`;
     document.getElementById('db-body').innerHTML = dbRows.map(r => `
@@ -570,19 +649,149 @@
     `).join('');
   }
 
+  async function muatReferensiJadwal() {
+    try {
+      const [resGuru, resSiswa] = await Promise.all([
+        callApi({ action: 'getAllSheetData', sheetName: 'Data_Guru' }),
+        callApi({ action: 'getAllSheetData', sheetName: 'Data_Siswa' })
+      ]);
+
+      if (resGuru.status === 'sukses' && resGuru.headers.length) {
+        const iId = resGuru.headers.findIndex(h => h.toLowerCase() === 'id_guru');
+        const iNama = resGuru.headers.findIndex(h => h.toLowerCase() === 'nama');
+        refGuruList = resGuru.rows
+          .map(r => ({ id: r.data[iId] || '', nama: r.data[iNama] || '' }))
+          .filter(g => g.id !== '');
+      }
+
+      const kelasSet = new Set();
+      if (resSiswa.status === 'sukses' && resSiswa.headers.length) {
+        const iKls = resSiswa.headers.findIndex(h => h.toLowerCase() === 'kelas');
+        if (iKls !== -1) resSiswa.rows.forEach(r => { if (r.data[iKls]) kelasSet.add(r.data[iKls].trim()); });
+      }
+      const iKlsJadwal = dbHeaders.findIndex(h => h.toLowerCase() === 'kelas');
+      if (iKlsJadwal !== -1) dbRows.forEach(r => { if (r.data[iKlsJadwal]) kelasSet.add(r.data[iKlsJadwal].trim()); });
+      refKelasList = [...kelasSet].sort();
+
+      const mapelSet = new Set();
+      const iMapel = dbHeaders.findIndex(h => h.toLowerCase().includes('mapel'));
+      if (iMapel !== -1) dbRows.forEach(r => { if (r.data[iMapel]) mapelSet.add(r.data[iMapel].trim()); });
+      refMapelList = [...mapelSet].sort();
+    } catch (e) {
+      console.warn('Gagal memuat referensi jadwal:', e);
+    }
+  }
+
+  function autoIsiJamKe(selectEl) {
+    const val = selectEl.value;
+    const match = val.match(/(\d+)$/);
+    if (!match) return;
+    const jamKe = String(parseInt(match[1], 10));
+    const idxJamKe = dbHeaders.findIndex(h => h.toLowerCase().includes('jam_ke') || h.toLowerCase() === 'jamke');
+    if (idxJamKe !== -1) {
+      const elJam = document.getElementById(`crud-col-${idxJamKe}`);
+      if (elJam) elJam.value = jamKe;
+    }
+  }
+
+  function cekManualSelect(selectEl, manualInputId) {
+    const input = document.getElementById(manualInputId);
+    if (!input) return;
+    if (selectEl.value === '__manual__') {
+      input.classList.remove('hidden');
+      input.focus();
+    } else {
+      input.classList.add('hidden');
+      input.value = '';
+    }
+  }
+
   function bukaModalCrud(mode, rowIndex = null) {
     crudMode = mode;
     editRowIndex = rowIndex;
     const rowObj = mode === 'edit' ? dbRows.find(r => r.rowIndex === rowIndex) : null;
 
     document.getElementById('crud-modal-title').innerText = `${mode === 'add' ? 'Tambah' : 'Edit'} Data (${activeSheet})`;
-    document.getElementById('crud-fields').innerHTML = dbHeaders.map((h, i) => `
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">${h}</label>
-        <input type="text" id="crud-col-${i}" value="${rowObj ? rowObj.data[i].replace(/"/g, '&quot;') : ''}"
-          class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-      </div>
-    `).join('');
+
+    document.getElementById('crud-fields').innerHTML = dbHeaders.map((h, i) => {
+      const curVal = rowObj ? String(rowObj.data[i] || '').trim() : '';
+      const hLow = h.toLowerCase();
+
+      if (activeSheet === 'Jadwal_Mapel') {
+        if (hLow === 'id_jadwal') {
+          const jdwOpts = Array.from({ length: 15 }, (_, k) => `JDW${String(k + 1).padStart(2, '0')}`);
+          if (curVal && !jdwOpts.includes(curVal)) jdwOpts.unshift(curVal);
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">${h}</label>
+              <select id="crud-col-${i}" onchange="autoIsiJamKe(this)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="">-- Pilih ID Jadwal --</option>
+                ${jdwOpts.map(opt => `<option value="${opt}" ${opt === curVal ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </div>`;
+        }
+
+        if (hLow === 'hari') {
+          const hariOpts = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">${h}</label>
+              <select id="crud-col-${i}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="">-- Pilih Hari --</option>
+                ${hariOpts.map(opt => `<option value="${opt}" ${opt.toLowerCase() === curVal.toLowerCase() ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </div>`;
+        }
+
+        if (hLow === 'id_guru') {
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Guru (ID — Nama Guru)</label>
+              <select id="crud-col-${i}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="">-- Pilih Guru --</option>
+                ${refGuruList.map(g => `<option value="${g.id}" ${g.id === curVal ? 'selected' : ''}>${g.id} — ${g.nama}</option>`).join('')}
+              </select>
+            </div>`;
+        }
+
+        if (hLow === 'kelas') {
+          const adaDiList = refKelasList.includes(curVal);
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">${h}</label>
+              <select id="crud-col-${i}" onchange="cekManualSelect(this, 'crud-manual-${i}')" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="">-- Pilih Kelas --</option>
+                ${refKelasList.map(k => `<option value="${k}" ${k === curVal ? 'selected' : ''}>${k}</option>`).join('')}
+                <option value="__manual__" ${curVal && !adaDiList ? 'selected' : ''}>+ Ketik Manual...</option>
+              </select>
+              <input type="text" id="crud-manual-${i}" value="${curVal && !adaDiList ? curVal.replace(/"/g, '&quot;') : ''}"
+                placeholder="Ketik nama kelas baru..." class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm ${curVal && !adaDiList ? '' : 'hidden'}">
+            </div>`;
+        }
+
+        if (hLow.includes('mapel')) {
+          const adaDiList = refMapelList.includes(curVal);
+          return `
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">${h}</label>
+              <select id="crud-col-${i}" onchange="cekManualSelect(this, 'crud-manual-${i}')" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                <option value="">-- Pilih Mapel --</option>
+                ${refMapelList.map(m => `<option value="${m}" ${m === curVal ? 'selected' : ''}>${m}</option>`).join('')}
+                <option value="__manual__" ${curVal && !adaDiList ? 'selected' : ''}>+ Ketik Manual...</option>
+              </select>
+              <input type="text" id="crud-manual-${i}" value="${curVal && !adaDiList ? curVal.replace(/"/g, '&quot;') : ''}"
+                placeholder="Ketik nama mapel baru..." class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm ${curVal && !adaDiList ? '' : 'hidden'}">
+            </div>`;
+        }
+      }
+
+      return `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">${h}</label>
+          <input type="text" id="crud-col-${i}" value="${curVal.replace(/"/g, '&quot;')}"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        </div>`;
+    }).join('');
 
     const modal = document.getElementById('crud-modal');
     modal.classList.remove('hidden');
@@ -596,7 +805,16 @@
   }
 
   async function simpanCrud() {
-    const rowData = dbHeaders.map((_, i) => document.getElementById(`crud-col-${i}`).value.trim());
+    const rowData = dbHeaders.map((_, i) => {
+      const el = document.getElementById(`crud-col-${i}`);
+      if (!el) return '';
+      if (el.value === '__manual__') {
+        const man = document.getElementById(`crud-manual-${i}`);
+        return man ? man.value.trim() : '';
+      }
+      return el.value.trim();
+    });
+
     const res = await callApi({
       action: 'crudRow',
       sheetName: activeSheet,
